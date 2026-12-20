@@ -1,0 +1,33 @@
+name: gamelink
+services:
+  app:
+    image: gamelink:latest
+    container_name: gamelink
+    build:
+      context: .
+      args:
+        GO_IMAGE: ${GO_IMAGE:-golang:1.25-alpine}
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-alpine}
+        MYSQL_IMAGE: ${MYSQL_IMAGE:-mysql:8.4}
+        REDIS_IMAGE: ${REDIS_IMAGE:-redis:7.4-alpine}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run scripts/setup.ps1 first}
+      MYSQL_DATABASE: gamelink
+      MYSQL_USER: gamelink
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?required}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+      JWT_SECRET: ${JWT_SECRET:?required}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8088}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@gamelink.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
+    ports: ["127.0.0.1:8088:8080"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - redis_data:/data
+    init: true
+    stop_grace_period: 45s
+    restart: unless-stopped
+volumes:
+  mysql_data:
+  redis_data:

@@ -1,0 +1,37 @@
+name: gamelink-test
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: test-root-isolated
+      MYSQL_DATABASE: gamelink_test
+      MYSQL_USER: gamelink_test
+      MYSQL_PASSWORD: isolated-test-password
+    ports: ["127.0.0.1:13307:3306"]
+    tmpfs: ["/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  redis:
+    image: redis:7.4-alpine
+    ports: ["127.0.0.1:16380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  test:
+    build:
+      context: .
+      target: test
+      args:
+        GO_IMAGE: ${GO_IMAGE:-golang:1.25-alpine}
+    environment:
+      INTEGRATION: "1"
+      MYSQL_TEST_DSN: gamelink_test:isolated-test-password@tcp(mysql:3306)/gamelink_test?charset=utf8mb4&parseTime=true&loc=UTC
+      REDIS_TEST_ADDR: redis:6379
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
